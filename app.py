@@ -1,61 +1,64 @@
-from flask import Flask, render_template, request, redirect, url_for
-import json
-import os 
+from flask import Flask, render_template, request, session, redirect, url_for, flash
 
 app = Flask(__name__)
+app.secret_key = "123456"
 
-ARQUIVO = "filmes.json"
-
-def carregar_filmes():
-    """Lê o arquivo JSON e retorna uma lista de filmes."""
-
-    if not os.path.exists(ARQUIVO):
-       return []
-    
-    with open(ARQUIVO, "r", encoding="utf-8") as arquivo:
-        try:
-            return json.load(arquivo)
-        except json.JSONDecodeError:
-            return []
-        
-
-def salvar_filmes(lista_filmes):
-    """Salva a lista de filmes no arquivo JSON."""
-
-    with open(ARQUIVO, "w", ecoding="utf-8") as arquivo:
-        json.dump(
-            lista_filmes,
-            arquivo,
-            indent=4,
-            ensure_ascii=False
-        )
-
-
-@app.route("/", methods=["GET", "POST"])
-def cadastro():
+@app.route("/login", methods=["GET","POST"])
+def login():
 
     if request.method == "POST":
 
-        filme = {
-            "nome": request.form["nome"],
-            "genero": request.form["genero"],
-            "ano": request.form["ano"]
-        }
+        usuario = request.form["usuario"]
+        senha = request.form["senha"]
 
-        filmes = carregar_filmes()
-        filmes.append(filme)
-        salvar_filmes(filmes)
+        if usuario == "Marina" and senha == "1234":
+            session["usuario_nome"] = usuario
+            return redirect(url_for("painel"))
 
-        return redirect(url_for("listar"))
-    
-    return render_template("cadastro.html")
+        flash("Usuário ou senha incorretos!")
 
-@app.route("/filmmes")
-def listar():
+    return render_template("login.html")
 
-    filmes = carregar_filmes()
+
+@app.route("/painel")
+def painel():
+
+    if "usuario_nome" not in session:
+        flash("Faça login primeiro!")
+        return redirect(url_for("login"))
 
     return render_template(
-        "filmes.html",
-        filmes=filmes
+        "painel.html",
+        nome=session["usuario_nome"]
     )
+
+
+@app.route("/cantinho")
+def cantinho():
+
+    if "usuario_nome" not in session:
+        flash("Faça login para acessar o cantinho secreto!")
+        return redirect(url_for("login"))
+
+    nome = session.get("usuario_nome")
+
+    return render_template(
+        "cantinho.html",
+        nome=nome,
+        cor="Azul",
+        linguagem="Python",
+        frase="Tudo é difícil antes de se tornar fácil."
+    )
+
+
+@app.route("/logout")
+def logout():
+
+    session.clear()
+    flash("Logout realizado!")
+
+    return redirect(url_for("login"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
